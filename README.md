@@ -2,21 +2,53 @@
 
 A portfolio-ready, **document-grounded HR policy assistant** using Snowflake Cortex document parsing, Cortex Search, and Cortex Agents. This repository contains SQL workflows, instructions, and **fictional example policy content**. It does not include any employer policy documents, actual policy answers, credentials, or personal file paths.
 
-> **Scope:** Snowflake-native SQL and agent. **No Microsoft Teams integration is implemented or claimed.**
-
 ## Architecture
 
+Explore the project workflow below. **Click any component** to open its implementation or setup documentation.
+
 ```mermaid
-flowchart LR
-  A[Local demo policy PDFs] --> B[Snowflake internal stage]
-  B --> C[AI_PARSE_DOCUMENT]
-  C --> D[RAW_TEXT]
-  D --> E[SPLIT_TEXT_MARKDOWN_HEADER]
-  E --> F[DOC_CHUNKS]
-  F --> G[Cortex Search service]
-  G --> H[Cortex Agent]
-  H --> I[Snowflake user questions]
+flowchart TB
+    subgraph INPUT["01 · DOCUMENT INGESTION"]
+      direction LR
+      PDF["📄 Fictional HR Policy PDFs"] --> STAGE["☁️ Snowflake Internal Stage"]
+    end
+    subgraph PROCESS["02 · DOCUMENT PROCESSING"]
+      direction LR
+      PARSE["🔍 AI_PARSE_DOCUMENT"] --> RAW[("RAW_TEXT")]
+      RAW --> SPLIT["✂️ Markdown Header Chunking"] --> CHUNKS[("DOC_CHUNKS")]
+    end
+    subgraph RETRIEVE["03 · KNOWLEDGE RETRIEVAL"]
+      SEARCH["🔎 Cortex Search Service"]
+    end
+    subgraph ANSWER["04 · GROUNDED Q&A"]
+      direction LR
+      QUESTION["💬 User Question"] --> AGENT["🤖 Cortex Agent"]
+      AGENT --> RESPONSE["✅ Source-grounded Answer"]
+    end
+    STAGE --> PARSE
+    CHUNKS --> SEARCH
+    AGENT -->|retrieve relevant policy chunks| SEARCH
+    SEARCH -->|return relevant chunks| AGENT
+    classDef ingest fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e,stroke-width:1.5px;
+    classDef process fill:#ede9fe,stroke:#7c3aed,color:#4c1d95,stroke-width:1.5px;
+    classDef retrieve fill:#dcfce7,stroke:#16a34a,color:#14532d,stroke-width:1.5px;
+    classDef answer fill:#fef3c7,stroke:#d97706,color:#78350f,stroke-width:1.5px;
+    class PDF,STAGE ingest;
+    class PARSE,RAW,SPLIT,CHUNKS process;
+    class SEARCH retrieve;
+    class QUESTION,AGENT,RESPONSE answer;
+    click PDF "sample_data/README.md" "View fictional sample policy instructions"
+    click STAGE "01_setup/02_load_data.sql" "Open stage and loading SQL"
+    click PARSE "02_document_processing/01_parsing_and_chunking.sql" "Open parsing SQL"
+    click RAW "02_document_processing/01_parsing_and_chunking.sql" "Open raw text SQL"
+    click SPLIT "02_document_processing/01_parsing_and_chunking.sql" "Open chunking SQL"
+    click CHUNKS "02_document_processing/01_parsing_and_chunking.sql" "Open chunk table SQL"
+    click SEARCH "03_cortex_search/01_create_search_service.sql" "Open Cortex Search SQL"
+    click AGENT "04_cortex_agent/01_create_hr_policy_agent.sql" "Open agent SQL"
+    click RESPONSE "docs/setup-guide.md" "Open setup and validation guide"
 ```
+
+**How to read it:** PDFs are uploaded to a stage, parsed and chunked, indexed by Cortex Search, and retrieved by the agent when answering questions. The diagram uses clickable Mermaid nodes where supported by the Markdown renderer.
 
 ## Repository map
 
