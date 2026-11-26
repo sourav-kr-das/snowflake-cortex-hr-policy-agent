@@ -1,0 +1,25 @@
+# Sensitive source material and generated data
+*.pdf
+*.docx
+*.xlsx
+*.csv
+*.jsonl
+*.parquet
+*.zip
+*.log
+.env
+.env.*
+!.env.example
+*credentials*
+*secret*
+*token*
+*.pem
+*.key
+__pycache__/
+.DS_Store
+.vscode/
+.idea/
+outputs/
+exports/
+private_data/
+real_policies/

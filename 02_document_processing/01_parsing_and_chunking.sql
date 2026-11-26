@@ -1,0 +1,27 @@
+/* PDF text extraction and chunking. Tables are recreated for a demo rerun. */
+USE DATABASE HR_POLICIES_DB;
+USE SCHEMA DEV;
+USE WAREHOUSE CORTEX_DEMO_WH;
+CREATE OR REPLACE TABLE HR_POLICIES_DB.DEV.RAW_TEXT AS
+SELECT RELATIVE_PATH,
+       TO_VARCHAR(AI_PARSE_DOCUMENT(
+           TO_FILE('@HR_POLICIES_DB.DEV.POLICIES_STAGE', RELATIVE_PATH),
+           {'mode':'LAYOUT'}):content) AS EXTRACTED_LAYOUT
+FROM DIRECTORY('@HR_POLICIES_DB.DEV.POLICIES_STAGE')
+WHERE LOWER(RELATIVE_PATH) LIKE '%.pdf';
+
+CREATE OR REPLACE TABLE HR_POLICIES_DB.DEV.DOC_CHUNKS AS
+SELECT RELATIVE_PATH,
+       BUILD_SCOPED_FILE_URL('@HR_POLICIES_DB.DEV.POLICIES_STAGE', RELATIVE_PATH) AS FILE_URL,
+       RELATIVE_PATH || ':\n' ||
+       COALESCE('Header 1: ' || c.value['headers']['header_1'] || '\n', '') ||
+       COALESCE('Header 2: ' || c.value['headers']['header_2'] || '\n', '') ||
+       c.value['chunk'] AS CHUNK,
+       'English' AS LANGUAGE
+FROM HR_POLICIES_DB.DEV.RAW_TEXT,
+LATERAL FLATTEN(SNOWFLAKE.CORTEX.SPLIT_TEXT_MARKDOWN_HEADER(
+    EXTRACTED_LAYOUT,
+    OBJECT_CONSTRUCT('#','header_1','##','header_2'),
+    2000, 300
+)) c;
+-- Avoid exporting RAW_TEXT or DOC_CHUNKS if using non-demo policies.
